@@ -6,7 +6,7 @@ namespace Keymaster.Server;
 // IModBlazorMetadata puts the Keymaster card in MOD PAGES and routes the page in Keymaster.Server.Web.
 public record ModMetadata : IModMetadata, IModBlazorMetadata
 {
-  public string ModGuid { get; init; } = "com.lennoxp90.keymaster.server";
+  public string ModGuid { get; init; } = "com.lennoxp90.keymaster";
   public string Name { get; init; } = "Keymaster";
   public string Author { get; init; } = "LennoxP90";
   public List<string>? Contributors { get; init; }
