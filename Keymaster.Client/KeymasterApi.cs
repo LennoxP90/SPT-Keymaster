@@ -2,8 +2,6 @@ using System.Linq;
 using System.Collections.Generic;
 using Keymaster.Client.Wire;
 using Keymaster.Shared;
-using Newtonsoft.Json;
-using SPT.Common.Http;
 
 namespace Keymaster.Client
 {
@@ -20,10 +18,10 @@ namespace Keymaster.Client
     {
       try
       {
-        var config = JsonConvert.DeserializeObject<ConfigResponseC>(RequestHandler.GetJson("/keymaster/config"));
+        var config = KmJson.Read<ConfigResponseC>(RequestHandler.GetJson("/keymaster/config"));
         Table = config?.Table ?? new Dictionary<string, List<string>>();
         Homes = config?.Homes ?? new Dictionary<string, string>();
-        State = JsonConvert.DeserializeObject<StateDtoC>(RequestHandler.GetJson("/keymaster/state/get")) ?? new StateDtoC();
+        State = KmJson.Read<StateDtoC>(RequestHandler.GetJson("/keymaster/state/get")) ?? new StateDtoC();
         Available = true;
       }
       catch (System.Exception ex)
@@ -46,8 +44,8 @@ namespace Keymaster.Client
     /// <summary>The current map's keys, then always-bring: what belongs in the case's KEYS section.</summary>
     public static List<string> WantedKeys() => CurrentMapKeys().Concat(State.AlwaysBring).Distinct().ToList();
 
-    public static void SaveState() => RequestHandler.PostJson("/keymaster/state/set", JsonConvert.SerializeObject(State));
+    public static void SaveState() => RequestHandler.PostJson("/keymaster/state/set", KmJson.Write(State));
 
-    public static void Learn(LearnRequestC req) => RequestHandler.PostJson("/keymaster/learn", JsonConvert.SerializeObject(req));
+    public static void Learn(LearnRequestC req) => RequestHandler.PostJson("/keymaster/learn", KmJson.Write(req));
   }
 }

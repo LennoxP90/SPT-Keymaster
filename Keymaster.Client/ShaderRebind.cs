@@ -5,7 +5,6 @@ using EFT;
 using EFT.InventoryLogic;
 using HarmonyLib;
 using Keymaster.Shared;
-using SPT.Reflection.Patching;
 using UnityEngine;
 
 namespace Keymaster.Client
@@ -30,6 +29,9 @@ namespace Keymaster.Client
     const int MaxLookups = 3;
 
     static Shader _gameShader;
+    /// <summary>Our bundles' stub shaders, by instance id: the shader our own materials carry before they are rebound.</summary>
+    static readonly HashSet<int> Stubs = new HashSet<int>();
+    static bool IsStub(Shader s) => Stubs.Contains(s.GetInstanceID());
     static Texture _gameCube;
     static int _lookups;
 
@@ -40,9 +42,14 @@ namespace Keymaster.Client
     static void Postfix(ResourceKey resourceKey, GameObject __result)
     {
       if (__result == null || !ModelBundles.IsOurs(resourceKey?.path)) return;
+      var renderers = __result.GetComponentsInChildren<Renderer>(true);
+      foreach (var renderer in renderers)
+        foreach (var material in renderer.sharedMaterials)
+          if (material != null && material.shader != null && material.shader.name == ItemShader && material.shader != _gameShader)
+            Stubs.Add(material.shader.GetInstanceID());
       if (!Ready()) { if (!Settled) Plugin.Detail("game shader " + ItemShader + " not loaded yet, " + resourceKey.path + " stays unbound"); return; }
       var n = 0;
-      foreach (var renderer in __result.GetComponentsInChildren<Renderer>(true))
+      foreach (var renderer in renderers)
         foreach (var material in renderer.sharedMaterials)
           if (Rebind(material)) n++;
       if (n > 0) Plugin.Detail("rebound " + n + " material(s) of " + resourceKey.path);
@@ -60,8 +67,8 @@ namespace Keymaster.Client
     /// <summary>
     /// Looks up what is still missing, then true once the game's shader is known. Called only from the postfix. Shader
     /// and cubemap are looked up among loaded objects, cached once found and retried while not, up to MaxLookups times;
-    /// then one warning and no more scans (Settled). The shader is the copy of that name with more than one pass (our
-    /// stubs have one), the cubemap the donors' one by name from the `cubemaps` bundle. A borrowed game material on that
+    /// then one warning and no more scans (Settled). The shader is the copy of that name that none of our materials carried
+    /// before rebinding (those are the bundles' stubs; 1.3.5 strips Shader.passCount, which once told them apart), the cubemap the donors' one by name from the `cubemaps` bundle. A borrowed game material on that
     /// shader with a cubemap set is the fallback for either.
     /// </summary>
     static bool Ready()
@@ -89,17 +96,17 @@ namespace Keymaster.Client
         if (_gameCube == null) _gameCube = borrowed.GetTexture(CubeProperty);
         Plugin.Detail("borrowed from material " + borrowed.name);
       }
-      if (_gameShader != null && (!hadShader || _gameCube != null)) Plugin.Detail($"game shader {_gameShader.GetInstanceID()} ({_gameShader.passCount} passes), cube {(_gameCube != null ? _gameCube.name : "none")}");
+      if (_gameShader != null && (!hadShader || _gameCube != null)) Plugin.Detail($"game shader {_gameShader.GetInstanceID()} ({Stubs.Count} stub(s) excluded), cube {(_gameCube != null ? _gameCube.name : "none")}");
       if (_lookups < MaxLookups) return;
       if (_gameShader == null) Plugin.Warn($"game shader {ItemShader} not found after {MaxLookups} lookups; the case and vault render with the bundle's stub (flat white)");
       else if (_gameCube == null) Plugin.Warn($"cubemap {DonorCube} not found after {MaxLookups} lookups; the case and vault render without reflections");
     }
 
-    // another mod's full compiled copy of this shader would also pass the pass count; the lowest instance id
+    // another mod's full compiled copy of this shader would also pass; the lowest instance id
     // (loaded first, i.e. the game's own bundle at startup) wins. Match on the source bundle if that ever bites.
     static Shader LoadedShader() =>
       Resources.FindObjectsOfTypeAll<Shader>()
-        .Where(s => s != null && s.name == ItemShader && s.passCount > 1)
+        .Where(s => s != null && s.name == ItemShader && !IsStub(s))
         .OrderBy(s => s.GetInstanceID())
         .FirstOrDefault();
 
@@ -107,7 +114,7 @@ namespace Keymaster.Client
 
     static Material BorrowedMaterial() =>
       Resources.FindObjectsOfTypeAll<Material>().FirstOrDefault(m =>
-        m != null && m.shader != null && m.shader.name == ItemShader && m.shader.passCount > 1
+        m != null && m.shader != null && m.shader.name == ItemShader && !IsStub(m.shader)
         && m.HasProperty(CubeProperty) && m.GetTexture(CubeProperty) != null);
   }
 

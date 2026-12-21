@@ -121,6 +121,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Using Include="SPT.Reflection.Patching" />
+    <Using Include="SPT.Common.Http" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Compile Include="..\Keymaster.Shared\*.cs" Link="Shared\%(Filename)%(Extension)" />
   </ItemGroup>
 

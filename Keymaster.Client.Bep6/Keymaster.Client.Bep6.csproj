@@ -1,0 +1,106 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The BepInEx 6 / il2cpp client, for SPT 5.0. Source is shared with Keymaster.Client (the 4.1, BepInEx 5 build):
+    every EFT type is reached through the interop assemblies BepInEx generates into BepInEx\interop. AssemblyName stays
+    Keymaster.Client so the plugin and dist paths match the other line.
+  -->
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>Keymaster.Client</AssemblyName>
+    <RootNamespace>Keymaster.Client</RootNamespace>
+    <Description>Keymaster client plugin (BepInEx 6 / il2cpp)</Description>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <LangVersion>latest</LangVersion>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <Nullable>annotations</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+    <DefineConstants>$(DefineConstants);SPT50</DefineConstants>
+    <!-- The interop assemblies carry ref-only overload warnings (CS1701, CS1702); not actionable. -->
+    <NoWarn>$(NoWarn);CS1701;CS1702</NoWarn>
+    <PathMap>$([MSBuild]::NormalizeDirectory($(MSBuildProjectDirectory), ..))=Keymaster\</PathMap>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <SptRoot Condition="'$(SptRoot)' == ''">F:\Games\SPT-5.0\Dev\Clean\client</SptRoot>
+    <SptInterop>$(SptRoot)\BepInEx\interop</SptInterop>
+    <SptBepCore>$(SptRoot)\BepInEx\core</SptBepCore>
+    <SptTushonka>$(SptRoot)\BepInEx\plugins\sptushonka</SptTushonka>
+  </PropertyGroup>
+
+  <Target Name="CheckEftRefs" BeforeTargets="ResolveAssemblyReferences">
+    <!-- BepInEx generates the interop assemblies on the game's first launch; a fresh unpack has none. -->
+    <Error Condition="!Exists('$(SptInterop)\Assembly-CSharp.dll')"
+           Text="No interop assemblies at $(SptInterop). Launch the game once against $(SptRoot), or point SptRoot at an install that has been launched." />
+  </Target>
+
+  <!-- Official IL2CPP analyzer (SPT0xxx): checks Harmony patch targets, injected types and thread rules at compile time. -->
+  <ItemGroup>
+    <PackageReference Include="SPTushonka.Analyzers.IL2CPP" Version="1.3.5.1-48982.7" PrivateAssets="all" IncludeAssets="analyzers;build" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="SPTushonka.Reflection.Patching" />
+    <Using Include="SPTushonka.Common.Http" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="**\*.cs" Exclude="obj\**;bin\**" />
+    <Compile Include="..\Keymaster.Client\**\*.cs" Exclude="..\Keymaster.Client\obj\**;..\Keymaster.Client\bin\**"
+             Link="Client\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="..\Keymaster.Shared\*.cs" Link="Shared\%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="BepInEx.Core"><HintPath>$(SptBepCore)\BepInEx.Core.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="BepInEx.Unity.IL2CPP"><HintPath>$(SptBepCore)\BepInEx.Unity.IL2CPP.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="BepInEx.Unity.Common"><HintPath>$(SptBepCore)\BepInEx.Unity.Common.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="0Harmony"><HintPath>$(SptBepCore)\0Harmony.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Il2CppInterop.Runtime"><HintPath>$(SptBepCore)\Il2CppInterop.Runtime.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Il2CppInterop.Common"><HintPath>$(SptBepCore)\Il2CppInterop.Common.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="SPTushonka.Reflection"><HintPath>$(SptTushonka)\SPTushonka.Reflection.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="SPTushonka.Common"><HintPath>$(SptTushonka)\SPTushonka.Common.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="Assembly-CSharp"><HintPath>$(SptInterop)\Assembly-CSharp.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Comfort"><HintPath>$(SptInterop)\Comfort.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="CoreServices"><HintPath>$(SptInterop)\CoreServices.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="ItemComponent.Types"><HintPath>$(SptInterop)\ItemComponent.Types.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="ItemTemplate.Types"><HintPath>$(SptInterop)\ItemTemplate.Types.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Sirenix.Serialization"><HintPath>$(SptInterop)\Sirenix.Serialization.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Il2Cppmscorlib"><HintPath>$(SptInterop)\Il2Cppmscorlib.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Il2CppSystem"><HintPath>$(SptInterop)\Il2CppSystem.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Il2CppSystem.Core"><HintPath>$(SptInterop)\Il2CppSystem.Core.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Diz.Jobs"><HintPath>$(SptInterop)\Diz.Jobs.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Diz.Resources"><HintPath>$(SptInterop)\Diz.Resources.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Diz.Binding"><HintPath>$(SptInterop)\Diz.Binding.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="DependencyManager"><HintPath>$(SptInterop)\DependencyManager.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine"><HintPath>$(SptInterop)\UnityEngine.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.CoreModule"><HintPath>$(SptInterop)\UnityEngine.CoreModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.ImageConversionModule"><HintPath>$(SptInterop)\UnityEngine.ImageConversionModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.AudioModule"><HintPath>$(SptInterop)\UnityEngine.AudioModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.AssetBundleModule"><HintPath>$(SptInterop)\UnityEngine.AssetBundleModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.InputLegacyModule"><HintPath>$(SptInterop)\UnityEngine.InputLegacyModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.UIModule"><HintPath>$(SptInterop)\UnityEngine.UIModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.UI"><HintPath>$(SptInterop)\UnityEngine.UI.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.IMGUIModule"><HintPath>$(SptInterop)\UnityEngine.IMGUIModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.TextRenderingModule"><HintPath>$(SptInterop)\UnityEngine.TextRenderingModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.PhysicsModule"><HintPath>$(SptInterop)\UnityEngine.PhysicsModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Unity.TextMeshPro"><HintPath>$(SptInterop)\Unity.TextMeshPro.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+
+  <PropertyGroup>
+    <KeymasterDist>$(MSBuildProjectDirectory)\..\dist\$(Configuration)\spt-5.0\BepInEx\plugins\LennoxP90-Keymaster</KeymasterDist>
+  </PropertyGroup>
+
+  <Target Name="StageKeymasterClient" AfterTargets="Build">
+    <Copy SourceFiles="$(TargetPath);$(TargetDir)$(TargetName).pdb" DestinationFolder="$(KeymasterDist)" SkipUnchangedFiles="true" />
+  </Target>
+
+  <!-- Checks the build for il2cpp mistakes that compile but fail at runtime; see mods/Il2CppLint/README.md -->
+  <Import Project="..\..\Il2CppLint\build\Il2CppLint.targets" Condition="Exists('..\..\Il2CppLint\build\Il2CppLint.targets')" />
+
+</Project>

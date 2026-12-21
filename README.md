@@ -21,7 +21,7 @@ Both open in a scrollable panel that shows only what they hold.
   Access cards move in when you press Ready at the map screen. Back at the menu, spares go home on their own.
 - Take a transit to another map: the case is swapped for the next map's keys and its transit cards, and the last
   map's keys go back to the vault. Money is left as it is. Without the next map's card the game refuses the transit
-  as usual.
+  as usual. (Checked on SPT 4.1; not checked on 5.0 yet.)
 - Right click: **Set target** on a money stack in the case, **Dump excess** on the case, **Bring on every map** on
   a key.
 - Ctrl+click or drag money and keys into an open case or vault window. Money is capped at the game's raid-entry
@@ -31,11 +31,20 @@ Both open in a scrollable panel that shows only what they hold.
 
 The full guide, with screenshots, is on the Forge page.
 
-## Requirements
+## Versions and requirements
 
-- SPT 4.1.3 or later.
-- Fika is supported. Install the client half on players only.
-- Fika headless safe: the client plugin switches itself off on a headless.
+| | Keymaster 1.1.x | Keymaster 2.0.0 |
+|---|---|---|
+| SPT | 4.1.3 or later 4.1 | 5.0 (final or later) |
+| Archive | `LennoxP90-Keymaster-1.1.1-spt4.1.7z` | `LennoxP90-Keymaster-2.0.0-spt5.0.7z` |
+| Map variants | MapVariants (`<map>@backport`) | Classic Maps, optional (`<map>@classic`, `<map>@halloween`) |
+| Fika | supported | not tested on 5.0 |
+
+The two lines are separate downloads and do not load on each other's SPT. Moving from 4.1 to 5.0: the migration note is on the Forge page and in the repository (`docs/release/MIGRATION-1.1-to-2.0.md`).
+
+- Install the client half on players only. On a Fika headless the client plugin switches itself off.
+- The 5.0 build is built against the SPT 5.0.0 server of 2026-12-18 (EFT 1.3.5.1.48982). A server build that changes the
+  SPT API after that needs a rebuilt Keymaster.
 
 ## Install
 
@@ -69,6 +78,9 @@ the KM Case and the KM Vault and sell them. Then delete both `LennoxP90-Keymaste
 - A key you do not own a copy of is skipped; the summary reports the shortfall.
 - If you lose the vault after claiming it, a new one is mailed only once the old mail would have expired.
 - Other mods that rewrite container filters late in loading can undo the case's and vault's filters.
+- On 5.0, Classic Factory and Halloween Factory learn no keys yet and use the base Factory key list.
+- Anything that reads the 4.1 `@backport` entries does not apply on 5.0: a 5.0 raid on a classic map files its keys under
+  the Classic Maps entry (`bigmap@classic`), so a mod that still looks for MapVariants should use Classic Maps instead.
 
 ## Licence
 

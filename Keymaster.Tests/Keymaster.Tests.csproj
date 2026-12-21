@@ -5,6 +5,10 @@
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
   </PropertyGroup>
+  <!-- With SptTarget 5.0 the shared wire code compiles as the 5.0 client does (System.Text.Json). Rebuild without incremental when switching. -->
+  <PropertyGroup Condition="'$(SptTarget)' == '5.0'">
+    <DefineConstants>$(DefineConstants);SPT50</DefineConstants>
+  </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />

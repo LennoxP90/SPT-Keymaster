@@ -7,7 +7,6 @@ using EFT.InventoryLogic;
 using EFT.UI;
 using HarmonyLib;
 using Keymaster.Shared;
-using SPT.Reflection.Patching;
 
 namespace Keymaster.Client
 {
@@ -55,14 +54,22 @@ namespace Keymaster.Client
   public class GameEndPatch : ModulePatch
   {
     internal static string EndedOn;
-    protected override MethodBase GetTargetMethod() => AccessTools.Method(typeof(TarkovApplication), nameof(TarkovApplication.OnGameEnd));
+    // (profileId, savageProfile, location, result, ...): 1.3.5 adds an overload that takes the game world first.
+    protected override MethodBase GetTargetMethod() => typeof(TarkovApplication).GetMethods(BindingFlags.Instance | BindingFlags.Public)
+      .Single(m => m.Name == nameof(TarkovApplication.OnGameEnd) && m.GetParameters()[0].ParameterType == typeof(string));
 
     [PatchPrefix]
     static void Prefix(TarkovApplication __instance, JsonType.LocationSettings.Location location)
     {
       var id = location?.Id;
       // A transit reloads no menu: the server already swapped the case for the next map.
-      EndedOn = string.IsNullOrEmpty(id) || id == "hideout" || __instance.transitionStatus.InTransition ? null : id;
+      EndedOn = string.IsNullOrEmpty(id) || id == "hideout" || 
+#if SPT50
+        __instance.TransitionStatus.InTransition
+#else
+        __instance.transitionStatus.InTransition
+#endif
+         ? null : id;
     }
   }
 
@@ -72,12 +79,22 @@ namespace Keymaster.Client
     protected override MethodBase GetTargetMethod() => AccessTools.Method(typeof(TarkovApplication), nameof(TarkovApplication.ComebackToMainMenu));
 
     [PatchPostfix]
+#if SPT50
+    static void Postfix(Il2CppSystem.Threading.Tasks.Task __result)
+#else
     static void Postfix(Task __result)
+#endif
     {
       var endedOn = GameEndPatch.EndedOn;
       GameEndPatch.EndedOn = null;
       if (endedOn == null) return;
-      __result.ContinueWith(t => { if (!t.IsFaulted && !t.IsCanceled) _ = Returner.RunOnMenu("after " + endedOn); },
+#if SPT50
+      // SPT's adapter makes the game's il2cpp task awaitable; the continuation resumes on the main thread.
+      var menu = SPTushonka.Reflection.Il2Cpp.Il2CppTaskExtensions.AsManaged(__result);
+#else
+      var menu = __result;
+#endif
+      menu.ContinueWith(t => { if (!t.IsFaulted && !t.IsCanceled) _ = Returner.RunOnMenu("after " + endedOn); },
         TaskScheduler.FromCurrentSynchronizationContext());
     }
   }
@@ -98,15 +115,25 @@ namespace Keymaster.Client
 
       var tpl = item.StringTemplateId;
       if (tpl == KeymasterIds.CaseTpl && IsMenuCase(item))
-        __result.method_2("keymaster.dump", Dump, () => _ = Returner.RunOnMenu("dump excess"));
+        Add(__result, "keymaster.dump", Dump, () => _ = Returner.RunOnMenu("dump excess"));
       else if (KeymasterIds.Currencies.Contains(tpl) && item.Parent?.Container?.ParentItem?.StringTemplateId == KeymasterIds.CaseTpl)
-        __result.method_2("keymaster.target", Target, () => UI.MoneyTarget.Ask(tpl));
+        Add(__result, "keymaster.target", Target, () => UI.MoneyTarget.Ask(tpl));
       else if (item.GetItemComponent<KeyComponent>() != null)
       {
         var always = KeymasterApi.State.AlwaysBring;
-        if (always.Contains(tpl)) __result.method_2("keymaster.stop", Stop, () => { always.Remove(tpl); KeymasterApi.SaveState(); });
-        else __result.method_2("keymaster.bring", Bring, () => { always.Add(tpl); KeymasterApi.SaveState(); });
+        if (always.Contains(tpl)) Add(__result, "keymaster.stop", Stop, () => { always.Remove(tpl); KeymasterApi.SaveState(); });
+        else Add(__result, "keymaster.bring", Bring, () => { always.Add(tpl); KeymasterApi.SaveState(); });
       }
+    }
+
+    /// <summary>A dynamic entry on the menu: obfuscated method_2 on 4.1, AddDynamicInteraction with an il2cpp Action on 5.0.</summary>
+    static void Add(ContextInteractions<EItemInfoButton> menu, string id, string key, System.Action onClick)
+    {
+#if SPT50
+      menu.AddDynamicInteraction(id, key, Il2CppInterop.Runtime.DelegateSupport.ConvertDelegate<Il2CppSystem.Action>(onClick));
+#else
+      menu.method_2(id, key, onClick);
+#endif
     }
 
     /// <summary>The case the menu inventory has equipped (menu or hideout, never a raid), not a spare in the stash.</summary>

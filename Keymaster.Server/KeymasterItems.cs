@@ -4,11 +4,12 @@ using SPTarkov.Server.Core.DI;
 using SPTarkov.Server.Core.Models.Common;
 using SPTarkov.Server.Core.Models.Eft.Common.Tables;
 using SPTarkov.Server.Core.Models.Spt.Mod;
+using SPTarkov.Server.Core.Models.Spt.Tables;
 
 namespace Keymaster.Server;
 
 [Injectable(TypePriority = KeymasterLoadOrder.Items)]
-public class KeymasterItems(ISptLogger<KeymasterItems> logger, CustomItemService customItems, KeymasterServerConfig config) : IOnLoad
+public class KeymasterItems(ISptLogger<KeymasterItems> logger, CustomItemService customItems, TemplateTable templates, KeymasterServerConfig config) : IOnLoad
 {
   const string HandbookContainers = "5b5f6fa186f77409407a7eb7";
   const string SimpleContainerClass = "5795f317245977243854e041";
@@ -28,7 +29,8 @@ public class KeymasterItems(ISptLogger<KeymasterItems> logger, CustomItemService
 
   bool Create(string id, string donor, string internalName, string name, string shortName, string description, int w, int h, string prefab, List<Grid> grids)
   {
-    var result = customItems.CreateItemFromClone(new NewItemFromCloneDetails
+    // 5.0 writes every unset value member over the donor; the case is deliberately not sellable on the flea
+    var result = customItems.CreateItemFromClone(SourceDefaults.Fill(new NewItemFromCloneDetails
     {
       ItemTplToClone = new MongoId(donor),
       NewId = new MongoId(id),
@@ -49,7 +51,7 @@ public class KeymasterItems(ISptLogger<KeymasterItems> logger, CustomItemService
         Grids = grids,
       },
       Locales = new Dictionary<string, LocaleDetails> { ["en"] = new LocaleDetails { Name = name, ShortName = shortName, Description = description } },
-    });
+    }, templates, nameof(TemplateItemProperties.CanSellOnRagfair)));
     if (result.Success != true)
       logger.Error($"Keymaster: {shortName} not created: {string.Join("; ", result.Errors ?? [])}");
     return result.Success == true;

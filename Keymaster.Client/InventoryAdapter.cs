@@ -24,7 +24,12 @@ namespace Keymaster.Client
       {
         if (trusted == null)
         {
+#if SPT50
+          // Retail il2cpp never sets the game's JSON defaults, so the 4.1 failure this guards against has no sign here.
+          string warn = null;
+#else
           var warn = InventoryTrust.StandDown(Newtonsoft.Json.JsonConvert.DefaultSettings != null);
+#endif
           trusted = warn == null;
           if (warn != null) Plugin.Warn(warn);
         }
@@ -72,6 +77,9 @@ namespace Keymaster.Client
       if (item == null) Plugin.Detail("item " + itemId + " not found");
       return item;
     }
+
+    /// <summary>The item with this id in the case, or null.</summary>
+    public Item InCase(string itemId) => Case?.GetAllItems().FirstOrDefault(i => i.Id == itemId);
 
     static bool InACase(Item i) => i.Parent?.Container?.ParentItem?.StringTemplateId == KeymasterIds.CaseTpl;
 

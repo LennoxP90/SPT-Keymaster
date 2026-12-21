@@ -4,7 +4,6 @@ using EFT.InventoryLogic;
 using EFT.UI.DragAndDrop;
 using HarmonyLib;
 using Keymaster.Shared;
-using SPT.Reflection.Patching;
 
 namespace Keymaster.Client.UI
 {

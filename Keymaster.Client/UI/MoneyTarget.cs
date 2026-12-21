@@ -46,6 +46,10 @@ namespace Keymaster.Client.UI
     public sealed class Cell : MonoBehaviour, IPointerClickHandler
     {
       public string Tpl;
+#if SPT50
+      /// <summary>il2cpp builds an injected component from native code through this; KeymasterBep6Plugin registers the type.</summary>
+      public Cell(System.IntPtr handle) : base(handle) { }
+#endif
 
       public void OnPointerClick(PointerEventData e)
       {

@@ -7,7 +7,6 @@ using EFT;
 using HarmonyLib;
 using Keymaster.Shared;
 using EFT.InventoryLogic;
-using SPT.Reflection.Patching;
 
 namespace Keymaster.Client
 {
@@ -48,7 +47,12 @@ namespace Keymaster.Client
 
     internal static InventoryAdapter MenuInventory(TarkovApplication app)
     {
-      var menu = AccessTools.Field(typeof(TarkovApplication), "_menuOperation").GetValue(app) as MainMenuShowOperation;
+      var menu = 
+#if SPT50
+        app._menuOperation;
+#else
+        AccessTools.Field(typeof(TarkovApplication), "_menuOperation").GetValue(app) as MainMenuShowOperation;
+#endif
       return InventoryAdapter.For(menu?.InventoryController);
     }
   }
@@ -74,7 +78,7 @@ namespace Keymaster.Client
       var switched = container != lastContainer;
       lastContainer = container;
       if (switched && !KeymasterSettings.LiveDangerously.Value
-          && __instance is InventoryController ic && InventoryAdapter.AtRisk(ic.Inventory, obj.Item))
+          && Il2Cpp.As<InventoryController>(__instance) is { } ic && InventoryAdapter.AtRisk(ic.Inventory, obj.Item))
       {
         Plugin.Detail(Risk);
         EFT.Communications.NotificationManager.DisplayWarningNotification(Risk);
@@ -102,11 +106,20 @@ namespace Keymaster.Client
     protected override MethodBase GetTargetMethod() => AccessTools.Method(typeof(ClientBackendSession), nameof(ClientBackendSession.FlushOperationQueue));
 
     [PatchPrefix]
+#if SPT50
+    // The game's task is an il2cpp one: the managed swap is handed over through SPT's adapter, on the main thread.
+    static bool Prefix(ClientBackendSession __instance, ref Il2CppSystem.Threading.Tasks.Task<IResult> __result)
+#else
     static bool Prefix(ClientBackendSession __instance, ref Task<IResult> __result)
+#endif
     {
       if (!ArmPatch.Armed) return true;
       ArmPatch.Armed = false;
+#if SPT50
+      __result = SPTushonka.Reflection.Il2Cpp.Il2CppTaskExtensions.ToIl2Cpp(SwapThenFlush(__instance));
+#else
       __result = SwapThenFlush(__instance);
+#endif
       return false;
     }
 
@@ -133,7 +146,21 @@ namespace Keymaster.Client
       throw new System.Exception("Keymaster: no access card for " + location.Id);
     }
 
-    static string[] AccessKeys(JsonType.LocationSettings.Location location) => location?.AccessKeys ?? new string[0];
+#if SPT50
+    /// <summary>1.3.5 keeps the cards per usage and game mode (access.menu_PVE ...): the map screen's, in either mode.</summary>
+    internal static string[] AccessKeys(JsonType.LocationSettings.Location location)
+    {
+      var access = location?.access;
+      var keys = new HashSet<string>();
+      if (access == null) return new string[0];
+      foreach (var byTpl in new[] { access.menu_PVE, access.menu_PVP })
+        if (byTpl != null)
+          foreach (var entry in byTpl) keys.Add(entry.Key);
+      return keys.ToArray();
+    }
+#else
+    internal static string[] AccessKeys(JsonType.LocationSettings.Location location) => location?.AccessKeys ?? new string[0];
+#endif
 
     static async Task Swap()
     {
@@ -141,7 +168,7 @@ namespace Keymaster.Client
       var a = Swapper.MenuInventory(app);
       if (a?.Case == null) return;
       KeymasterApi.Refresh();
-      Plugin.Report(await Swapper.Run(a, app.CurrentRaidSettings.SelectedLocation.Id, LearnPatch.MapVariant(), AccessKeys(app.CurrentRaidSettings.SelectedLocation)));
+      Plugin.Report(await Swapper.Run(a, app.CurrentRaidSettings.SelectedLocation.Id, LearnPatch.MapVariant(app.CurrentRaidSettings.SelectedLocation.Id), AccessKeys(app.CurrentRaidSettings.SelectedLocation)));
     }
   }
 }

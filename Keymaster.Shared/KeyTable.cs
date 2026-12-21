@@ -24,7 +24,7 @@ namespace Keymaster.Shared
       return string.IsNullOrEmpty(v) || PlainVariants.Contains(v!) ? loc : loc + "@" + v;
     }
 
-    /// <summary>MapVariants' names for the vanilla scene: learned and looked up as the base map.</summary>
+    /// <summary>ClassicMaps' and MapVariants' names for the vanilla scene: learned and looked up as the base map.</summary>
     static readonly string[] PlainVariants = { "original", "unmanaged" };
 
     static string BaseOf(string entryKey)

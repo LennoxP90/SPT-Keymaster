@@ -8,7 +8,6 @@ using EFT.InventoryLogic;
 using EFT.UI;
 using HarmonyLib;
 using Keymaster.Shared;
-using SPT.Reflection.Patching;
 
 namespace Keymaster.Client.UI
 {
@@ -16,7 +15,12 @@ namespace Keymaster.Client.UI
   /// currency cell's cap (MoneyPlanner.QuickTransferAmount), splitting off the rest; a full cell gives the no-room warning.</summary>
   public class QuickMoneyPatch : ModulePatch
   {
+#if SPT50
+    // The interop exposes the game's fields as properties, which Harmony's FieldRefAccess cannot find.
+    static CompoundItem Priority(ItemUiContext ui) => ui._currentPriorityCompoundItem;
+#else
     static readonly AccessTools.FieldRef<ItemUiContext, CompoundItem> Priority = AccessTools.FieldRefAccess<ItemUiContext, CompoundItem>("_currentPriorityCompoundItem");
+#endif
 
     protected override MethodBase GetTargetMethod() => AccessTools.Method(typeof(ItemUiContext), nameof(ItemUiContext.QuickFindAppropriatePlace));
 
@@ -32,12 +36,20 @@ namespace Keymaster.Client.UI
       return false;
     }
 
+    /// <summary>The container is an interface; on 5.0 two wrappers of one game object are only equal by their native pointer.</summary>
+    static bool InGrid(Item i, Grid grid) =>
+#if SPT50
+      (Il2CppInterop.Runtime.InteropTypes.Il2CppObjectBase)i.Parent?.Container == grid;
+#else
+      i.Parent?.Container == grid;
+#endif
+
     /// <summary>The same currency already in the equipment outside this cell, not counting the stack being moved: the game's
     /// lobby limit counts all of it, since the case sits in the equipment.</summary>
     static int CarriedElsewhere(Item item, Grid grid, ItemController ic) =>
       ic is InventoryController inv
         ? inv.Inventory.GetPlayerItems(EPlayerItems.Equipment)
-            .Where(i => i.StringTemplateId == item.StringTemplateId && i != item && i.Parent?.Container != grid).Sum(i => i.StackObjectsCount)
+            .Where(i => i.StringTemplateId == item.StringTemplateId && i != item && !InGrid(i, grid)).Sum(i => i.StackObjectsCount)
         : 0;
 
     internal static OperationResult Plan(Item item, Grid grid, ItemController ic, bool simulate)

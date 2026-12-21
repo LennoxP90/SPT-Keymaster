@@ -21,6 +21,11 @@ namespace Keymaster.Client.UI
   public sealed partial class KeymasterPanel : MonoBehaviour, IContainerView, IAddHandler, IRemoveHandler, IRefreshHandler, IScrollHandler
   {
     const int Cell = 63, Cols = 10;
+
+#if SPT50
+    /// <summary>il2cpp builds an injected component from native code through this; KeymasterBep6Plugin registers the type.</summary>
+    public KeymasterPanel(System.IntPtr handle) : base(handle) { }
+#endif
     static readonly string[] CurrencyCodes = { "RUB", "USD", "EUR", "GP" };
 
     sealed class Row
@@ -56,7 +61,9 @@ namespace Keymaster.Client.UI
 
     public static void Attach(GridWindow window, CompoundItem item, ItemContext ctx, ItemController ic, ItemUiContext ui)
     {
-      var panel = new GameObject("KeymasterPanel", typeof(RectTransform), typeof(UnityEngine.UI.Image)).AddComponent<KeymasterPanel>();
+      var host = Il2Cpp.NewRect("KeymasterPanel").gameObject;
+      host.AddComponent<UnityEngine.UI.Image>();
+      var panel = host.AddComponent<KeymasterPanel>();
       try { panel.Init(window, item, ctx, ui, ic); }
       catch (Exception ex)
       {
@@ -80,6 +87,9 @@ namespace Keymaster.Client.UI
 
     void LateUpdate()
     {
+#if SPT50
+      if (_bar != null && _bar.gameObject.activeSelf && _bar.value != _barSeen) { _barSeen = _bar.value; OnBar(FromTop(_bar, _barSeen)); }
+#endif
       if (_dirty) Rebuild();
     }
 
@@ -302,7 +312,21 @@ namespace Keymaster.Client.UI
       return IsCase && cur >= 0 ? _item.Grids[cur + 1] : _item.Grids[0];
     }
 
+#if SPT50
+    /// <summary>
+    /// IContainerView's AcceptItem returns an il2cpp Task; the interop gives the interface a default body, so a managed
+    /// Task method of the same name compiles and is never called. The drop runs managed; the game gets a finished task.
+    /// </summary>
+    public Il2CppSystem.Threading.Tasks.Task AcceptItem(DragItemContext itemContext, ItemContext targetItemContext)
+    {
+      _ = Drop(itemContext, targetItemContext);
+      return Il2CppSystem.Threading.Tasks.Task.CompletedTask;
+    }
+
+    async Task Drop(DragItemContext itemContext, ItemContext targetItemContext)
+#else
     public async Task AcceptItem(DragItemContext itemContext, ItemContext targetItemContext)
+#endif
     {
       if (!CanAccept(itemContext, targetItemContext, out var op)) return;
       var result = await _ic.TryRunNetworkTransaction(op);

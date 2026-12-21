@@ -1,5 +1,9 @@
 using System.Collections.Generic;
+#if SPT50
+using JsonProperty = System.Text.Json.Serialization.JsonPropertyNameAttribute;
+#else
 using Newtonsoft.Json;
+#endif
 
 namespace Keymaster.Client.Wire
 {

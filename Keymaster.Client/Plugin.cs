@@ -1,23 +1,37 @@
 using BepInEx;
+#if !SPT50
 using BepInEx.Bootstrap;
+#endif
 using BepInEx.Configuration;
 using BepInEx.Logging;
 using Keymaster.Shared;
 
 namespace Keymaster.Client
 {
-  [BepInPlugin("com.lennoxp90.keymaster", "Keymaster", "1.1.1")]
+#if SPT50
+  /// <summary>Started by KeymasterBep6Plugin (Keymaster.Client.Bep6), the BepInEx 6 entry point.</summary>
+  public static class Plugin
+  {
+#else
+  [BepInPlugin("com.lennoxp90.keymaster", "Keymaster", Version)]
   [BepInDependency(FikaHeadlessGuid, BepInDependency.DependencyFlags.SoftDependency)]
   public class Plugin : BaseUnityPlugin
   {
-    const string FikaHeadlessGuid = "com.fika.headless";
+    void Awake() => Init(Logger, Config, Chainloader.PluginInfos.ContainsKey);
+#endif
+#if SPT50
+    public const string Version = "2.0.0";
+#else
+    public const string Version = "1.1.1";
+#endif
+    internal const string FikaHeadlessGuid = "com.fika.headless";
     static ManualLogSource _log;
 
-    void Awake()
+    internal static void Init(ManualLogSource log, ConfigFile config, System.Func<string, bool> hasPlugin)
     {
-      _log = Logger;
-      if (Chainloader.PluginInfos.ContainsKey(FikaHeadlessGuid)) { Log("headless detected; Keymaster is off"); return; }
-      KeymasterSettings.Bind(Config);
+      _log = log;
+      if (hasPlugin(FikaHeadlessGuid)) { Log("headless detected; Keymaster is off"); return; }
+      KeymasterSettings.Bind(config);
       if (!KeymasterApi.Refresh(initial: true)) { Log("server half not found; Keymaster is off"); return; }
       new LearnPatch().Enable();
       new ArmPatch().Enable();
@@ -26,9 +40,14 @@ namespace Keymaster.Client
       new GameEndPatch().Enable();
       new MenuBackPatch().Enable();
       new ContextMenuPatch().Enable();
-      new AccessKeyPatch().Enable();
+      new AccessKeyPatch().Enable();   // 4.1: Keymaster.Client/AccessKeyPatch.cs; 5.0: Keymaster.Client.Bep6/AccessKeyPatch50.cs
       new UI.WindowShowPatch().Enable();
+#if SPT50
+      new UI.GridsViewShowPatch(typeof(EFT.UI.DragAndDrop.GeneratedGridsView)).Enable();
+      new UI.GridsViewShowPatch(typeof(EFT.UI.DragAndDrop.TemplatedGridsView)).Enable();
+#else
       new UI.WindowGridsPatch().Enable();
+#endif
       new UI.QuickMoneyPatch().Enable();
       new UI.CaseIconMoneyPatch().Enable();
       new UI.PickupCap().Enable();

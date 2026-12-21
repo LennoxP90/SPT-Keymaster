@@ -17,7 +17,12 @@ namespace Keymaster.Client.UI
   public sealed partial class KeymasterPanel
   {
     const int HeaderHeight = 28, MaxView = 8 * Cell;
+#if SPT50
+    // The interop exposes the game's fields as properties, which Harmony's FieldRefAccess cannot find.
+    static ContainedGridsView WindowGrids(GridWindow window) => window._containedGrids;
+#else
     static readonly AccessTools.FieldRef<GridWindow, ContainedGridsView> WindowGrids = AccessTools.FieldRefAccess<GridWindow, ContainedGridsView>("_containedGrids");
+#endif
     static readonly Color Dim = new Color(1f, 1f, 1f, 0.35f);
 
     RectTransform _root, _content;
@@ -25,6 +30,8 @@ namespace Keymaster.Client.UI
     Image _cellStyle, _highlight;
     GridView _gridTemplate;
     Scrollbar _bar;
+    /// <summary>The bar value last set or acted on; on 5.0 a different value in LateUpdate is the player moving it.</summary>
+    float _barSeen = float.NaN;
     float _viewH, _barW;
 
     /// <summary>Takes the place of the window's (never shown) grid view; caption, close button, frame and dragging stay the window's.</summary>
@@ -32,12 +39,12 @@ namespace Keymaster.Client.UI
     {
       var grids = WindowGrids(window);
       _style = window.Caption;
-      _gridTemplate = (grids as GeneratedGridsView)?._gridViewTemplate;
+      _gridTemplate = Il2Cpp.As<GeneratedGridsView>(grids)?._gridViewTemplate;
       _cellStyle = _gridTemplate?.transform.Find("Background Tile")?.GetComponent<Image>();
       if (window._sortPanel != null) window._sortPanel.gameObject.SetActive(false);
 
-      _root = (RectTransform)transform;
-      var slot = (RectTransform)grids.transform;
+      _root = Il2Cpp.As<RectTransform>(transform);
+      var slot = Il2Cpp.As<RectTransform>(grids.transform);
       _root.SetParent(slot.parent, false);
       _root.SetSiblingIndex(slot.GetSiblingIndex() + 1);
       _root.anchorMin = slot.anchorMin;
@@ -48,7 +55,7 @@ namespace Keymaster.Client.UI
       GetComponent<Image>().color = Color.clear;
       gameObject.AddComponent<LayoutElement>();
 
-      _content = (RectTransform)new GameObject("Content", typeof(RectTransform)).transform;
+      _content = Il2Cpp.NewRect("Content");
       _content.SetParent(_root, false);
       _content.anchorMin = _content.anchorMax = _content.pivot = new Vector2(0, 1);
       _bar = Bar(window);
@@ -70,9 +77,12 @@ namespace Keymaster.Client.UI
       foreach (var cg in bar.GetComponentsInChildren<CanvasGroup>(true)) { cg.alpha = 1f; cg.interactable = cg.blocksRaycasts = true; }
       Plugin.Detail("panel: scroll bar copied from " + template.transform.parent?.name + "/" + template.name);
       bar.onValueChanged = new Scrollbar.ScrollEvent();
+#if !SPT50
+      // On il2cpp a managed listener for UnityEvent<float> cannot be converted: LateUpdate polls the value instead.
       bar.onValueChanged.AddListener(v => OnBar(FromTop(bar, v)));
+#endif
       bar.numberOfSteps = 0;
-      var w = ((RectTransform)template.transform).rect.width;
+      var w = Il2Cpp.As<RectTransform>(template.transform).rect.width;
       _barW = w >= 4 && w <= 24 ? w : 12;
       return bar;
     }
@@ -82,7 +92,7 @@ namespace Keymaster.Client.UI
 
     void SyncBar(float position)
     {
-      if (_bar != null && _bar.gameObject.activeSelf) _bar.SetValueWithoutNotify(FromTop(_bar, position));
+      if (_bar != null && _bar.gameObject.activeSelf) _bar.SetValueWithoutNotify(_barSeen = FromTop(_bar, position));
     }
 
     /// <summary>The name the map screen shows for a location id (LocationSettings.Location.LocalizedName), in the game's language.</summary>
@@ -95,7 +105,7 @@ namespace Keymaster.Client.UI
 
     TextMeshProUGUI Text(Transform parent, string text, float size, TextAlignmentOptions align)
     {
-      var t = new GameObject("Text", typeof(RectTransform)).AddComponent<TextMeshProUGUI>();
+      var t = Il2Cpp.NewRect("Text").gameObject.AddComponent<TextMeshProUGUI>();
       t.transform.SetParent(parent, false);
       if (_style != null)
       {
@@ -128,7 +138,7 @@ namespace Keymaster.Client.UI
     /// <summary>The stock grid's cell background under a row of n cells.</summary>
     Component Cells(int n, float y)
     {
-      var img = new GameObject("Cells", typeof(RectTransform)).AddComponent<Image>();
+      var img = Il2Cpp.NewRect("Cells").gameObject.AddComponent<Image>();
       img.transform.SetParent(_content, false);
       if (_cellStyle != null)
       {
@@ -147,7 +157,7 @@ namespace Keymaster.Client.UI
     /// <summary>An empty currency cell: its code and 0, dimmed. Right-click sets its target.</summary>
     Component EmptyMoney(string tpl, string code, int col, float y)
     {
-      var cell = new GameObject("Empty " + code, typeof(RectTransform)).AddComponent<Image>();
+      var cell = Il2Cpp.NewRect("Empty " + code).gameObject.AddComponent<Image>();
       cell.transform.SetParent(_content, false);
       cell.color = Color.clear;
       Place(cell.rectTransform, col * Cell, y, Cell, Cell);
@@ -170,7 +180,7 @@ namespace Keymaster.Client.UI
     {
       if (_highlight == null)
       {
-        _highlight = new GameObject("Highlight", typeof(RectTransform)).AddComponent<Image>();
+        _highlight = Il2Cpp.NewRect("Highlight").gameObject.AddComponent<Image>();
         _highlight.transform.SetParent(_content, false);
         _highlight.raycastTarget = false;
         var style = _gridTemplate?._highlightPanel;
@@ -195,7 +205,7 @@ namespace Keymaster.Client.UI
 
     void PlaceView(ItemView v, int col, float y)
     {
-      var rt = (RectTransform)v.transform;
+      var rt = Il2Cpp.As<RectTransform>(v.transform);
       rt.SetParent(_content, false);
       rt.localScale = Vector3.one;
       rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0, 1);
@@ -214,7 +224,7 @@ namespace Keymaster.Client.UI
       if (_bar != null)
       {
         _bar.gameObject.SetActive(bar);
-        Place((RectTransform)_bar.transform, Cols * Cell, 0, _barW, _viewH);
+        Place(Il2Cpp.As<RectTransform>(_bar.transform), Cols * Cell, 0, _barW, _viewH);
         _bar.size = ScrollBarMath.Size(_viewH, contentHeight);
       }
       _root.sizeDelta = size;

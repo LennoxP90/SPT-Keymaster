@@ -3,9 +3,9 @@ using System.Linq;
 using System.Reflection;
 using EFT;
 using EFT.InventoryLogic;
-using SPT.Reflection.Patching;
 using Keymaster.Shared;
 
+#if !SPT50
 namespace Keymaster.Client
 {
   /// <summary>Lets the map screen accept an access card that is in the stash or vault; the swap then carries it in.</summary>
@@ -37,3 +37,4 @@ namespace Keymaster.Client
     }
   }
 }
+#endif
