@@ -19,5 +19,6 @@
     <Compile Include="..\Keymaster.Shared\*.cs" Link="Shared\%(Filename)%(Extension)" />
     <Compile Include="..\Keymaster.Server\Wire\*.cs" Link="ServerWire\%(Filename)%(Extension)" />
     <Compile Include="..\Keymaster.Client\Wire\*.cs" Link="ClientWire\%(Filename)%(Extension)" />
+    <None Include="..\db\keys-seed.json" Link="keys-seed.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

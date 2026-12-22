@@ -44,7 +44,7 @@ namespace Keymaster.Shared
       return merged;
     }
 
-    /// <summary>Key tpl -> entry key of its home map: the first entry whose own seed/learned keys list it, else the first whose base location's own AccessKeys do, else the location whose own AccessKeys do even with no entry. Transit-added cards never make a home.</summary>
+    /// <summary>Key tpl -> entry key of its home map: the first entry whose own seed/learned keys list it, else the first whose base location's own AccessKeys do, else the location whose own AccessKeys do even with no entry, else the seed's Homes list. Transit-added cards never make a home.</summary>
     public static Dictionary<string, string> Homes(KeyTableInput input)
     {
       var merged = Merge(input);
@@ -54,6 +54,7 @@ namespace Keymaster.Shared
       foreach (var e in merged)
         if (input.AccessKeys.TryGetValue(BaseOf(e.Key), out var own)) foreach (var tpl in own) Claim(tpl, e.Key);
       foreach (var e in input.AccessKeys) foreach (var tpl in e.Value) Claim(tpl, e.Key);
+      if (input.Seed != null) foreach (var e in input.Seed.Homes) foreach (var tpl in e.Value) Claim(tpl, e.Key);
       return homes;
     }
 
