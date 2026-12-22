@@ -11,7 +11,7 @@
     <PathMap>$([MSBuild]::NormalizeDirectory($(MSBuildProjectDirectory), ..))=Keymaster\</PathMap>
   </PropertyGroup>
 
-  <!-- SptTarget as in Keymaster.Server: 4.1 (default) from NuGet, 5.0 from a 5.0 install. -->
+  <!-- SptTarget as in Keymaster.Server: 4.1 (default) or 5.0 from NuGet, 5.0 also from an install given with SptRef50Dir. -->
   <PropertyGroup>
     <SptTarget Condition="'$(SptTarget)' == ''">4.1</SptTarget>
   </PropertyGroup>
@@ -22,9 +22,8 @@
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(SptTarget)' == '5.0'">
-    <SptRefDir Condition="'$(SptRef50Dir)' == ''">F:\Games\SPT-5.0\Dev\Clean\server\SPT_Runtime</SptRefDir>
-    <SptRefDir Condition="'$(SptRef50Dir)' != ''">$(SptRef50Dir)</SptRefDir>
-    <SptPackageVersion>5.0.0-pre.202612181427</SptPackageVersion>
+    <SptRefDir>$(SptRef50Dir)</SptRefDir>
+    <SptPackageVersion>5.0.0-pre.202612220019</SptPackageVersion>
     <BaseOutputPath>bin\spt-5.0\</BaseOutputPath>
     <KeymasterDistRoot>spt-5.0\</KeymasterDistRoot>
   </PropertyGroup>

@@ -33,7 +33,7 @@
   <PropertyGroup Condition="'$(SptTarget)' == '5.0'">
     <DefineConstants>$(DefineConstants);SPT50</DefineConstants>
     <SptRefDir>$(SptRef50Dir)</SptRefDir>
-    <SptPackageVersion>5.0.0-pre.202612181427</SptPackageVersion>
+    <SptPackageVersion>5.0.0-pre.202612220019</SptPackageVersion>
     <SptPackageId>SPTushonka.Server.Core</SptPackageId>
     <SptReflectionPackageId>SPTushonka.Reflection</SptReflectionPackageId>
     <BaseOutputPath>bin\spt-5.0\</BaseOutputPath>
