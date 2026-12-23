@@ -20,7 +20,7 @@ namespace Keymaster.Client
     void Awake() => Init(Logger, Config, Chainloader.PluginInfos.ContainsKey);
 #endif
 #if SPT50
-    public const string Version = "2.0.0";
+    public const string Version = "2.0.1";
 #else
     public const string Version = "1.1.1";
 #endif
@@ -42,6 +42,7 @@ namespace Keymaster.Client
       new ContextMenuPatch().Enable();
       new AccessKeyPatch().Enable();   // 4.1: Keymaster.Client/AccessKeyPatch.cs; 5.0: Keymaster.Client.Bep6/AccessKeyPatch50.cs
       new UI.WindowShowPatch().Enable();
+      new UI.WindowClosePatch().Enable();
 #if SPT50
       new UI.GridsViewShowPatch(typeof(EFT.UI.DragAndDrop.GeneratedGridsView)).Enable();
       new UI.GridsViewShowPatch(typeof(EFT.UI.DragAndDrop.TemplatedGridsView)).Enable();

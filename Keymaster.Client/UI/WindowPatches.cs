@@ -28,6 +28,19 @@ namespace Keymaster.Client.UI
     }
   }
 
+  /// <summary>The panel's item views go back to the pool as the window closes, before it is destroyed, as the stock grids' do.</summary>
+  public class WindowClosePatch : ModulePatch
+  {
+    protected override MethodBase GetTargetMethod() => AccessTools.Method(typeof(GridWindow), nameof(GridWindow.Close));
+
+    [PatchPrefix]
+    static void Prefix(GridWindow __instance)
+    {
+      var panel = __instance.GetComponentInChildren<KeymasterPanel>(true);
+      if (panel != null) panel.Release(true);
+    }
+  }
+
 #if SPT50
   /// <summary>5.0: 48982 inlines ShowGrids into Show and ShowContents, and ShowContents into Show, so neither has a patchable body
   /// of its own. Show's prefix raises Hosting; the grids views' own Show (GridsViewShowPatch) stops while it is up.</summary>

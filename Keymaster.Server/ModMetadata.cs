@@ -11,7 +11,7 @@ public record ModMetadata : IModMetadata, IModBlazorMetadata
   public string Author { get; init; } = "LennoxP90";
   public List<string>? Contributors { get; init; }
 #if SPT50
-  public SemanticVersioning.Version Version { get; init; } = new("2.0.0");
+  public SemanticVersioning.Version Version { get; init; } = new("2.0.1");
 #else
   public SemanticVersioning.Version Version { get; init; } = new("1.1.1");
 #endif

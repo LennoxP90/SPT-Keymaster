@@ -262,12 +262,19 @@ namespace Keymaster.Client.UI
       _shown.Remove(index);
     }
 
-    void OnDestroy()
+    void OnDestroy() => Release(false);
+
+    /// <summary>
+    /// Ends the panel. The item views go back to the game's pool only while the window still stands: Unity switches off every
+    /// component of a hierarchy it is destroying, and a view pooled from there draws the next item that gets it invisible.
+    /// </summary>
+    internal void Release(bool returnViews)
     {
       if (_source == null) return;
       _owner?.UnregisterView(this);
       _owner = null;
-      foreach (var i in _shown.Keys.ToList()) Hide(i);
+      _dirty = false;
+      if (returnViews) foreach (var i in _shown.Keys.ToList()) Hide(i);
       _source.Dispose();
       _source = null;
     }

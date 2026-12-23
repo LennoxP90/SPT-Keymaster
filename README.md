@@ -7,7 +7,8 @@ Keymaster adds two items:
 - **KM Case** rides on your PMC, best in your secure container. Before each PMC raid it is loaded with the keys for the map you are
   about to play, plus the amount of each currency you set. After the raid, spare keys and excess money go back to
   your stash on their own.
-- **KM Vault** is a stash item that holds your whole key collection, grouped by the map each key belongs to.
+- **KM Vault** is a stash item that holds your whole key collection, grouped by the map each key belongs to. Keys that name no
+  map sit under Other.
 
 Both open in a scrollable panel that shows only what they hold.
 
@@ -33,18 +34,18 @@ The full guide, with screenshots, is on the Forge page.
 
 ## Versions and requirements
 
-| | Keymaster 1.1.x | Keymaster 2.0.0 |
+| | Keymaster 1.1.x | Keymaster 2.0.x |
 |---|---|---|
-| SPT | 4.1.3 or later 4.1 | 5.0 (final or later) |
-| Archive | `LennoxP90-Keymaster-1.1.1-spt4.1.7z` | `LennoxP90-Keymaster-2.0.0-spt5.0.7z` |
+| SPT | 4.1.3 or later 4.1 | the 5.0 release, or the 2026-12-22 preview build (`45b1799`) or newer |
+| Archive | `LennoxP90-Keymaster-1.1.1-spt4.1.7z` | `SPT-Keymaster-2.0.1-spt5.0.7z` |
 | Map variants | MapVariants (`<map>@backport`) | Classic Maps, optional (`<map>@classic`, `<map>@halloween`) |
 | Fika | supported | not tested on 5.0 |
 
 The two lines are separate downloads and do not load on each other's SPT. Moving from 4.1 to 5.0: the migration note is on the Forge page and in the repository (`docs/release/MIGRATION-1.1-to-2.0.md`).
 
 - Install the client half on players only. On a Fika headless the client plugin switches itself off.
-- The 5.0 build is built against the SPT 5.0.0 server of 2026-12-18 (EFT 1.3.5.1.48982). A server build that changes the
-  SPT API after that needs a rebuilt Keymaster.
+- The 5.0 build is made for the SPT 5.0.0 server of 2026-12-22 (EFT 1.3.5.1.48982). On an older 5.0 preview build the case and
+  the vault can fail to draw: update SPT first.
 
 ## Install
 
@@ -78,7 +79,7 @@ the KM Case and the KM Vault and sell them. Then delete both `LennoxP90-Keymaste
 - A key you do not own a copy of is skipped; the summary reports the shortfall.
 - If you lose the vault after claiming it, a new one is mailed only once the old mail would have expired.
 - Other mods that rewrite container filters late in loading can undo the case's and vault's filters.
-- On 5.0, Classic Factory and Halloween Factory learn no keys yet and use the base Factory key list.
+- A map with no shipped key list, for example one that is new in 5.0, loads no keys until its first raid has been played.
 - Anything that reads the 4.1 `@backport` entries does not apply on 5.0: a 5.0 raid on a classic map files its keys under
   the Classic Maps entry (`bigmap@classic`), so a mod that still looks for MapVariants should use Classic Maps instead.
 
